@@ -22,7 +22,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install uv
-          RUST_LOG=trace python -m uv pip install llama-cpp-python[all] --verbose 
+          RUST_LOG=trace python -m uv pip install llama_cpp_python_custom_edition[all] --verbose
         shell: bash
 
       - name: Install dependencies (Windows)
@@ -32,7 +32,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install uv
-          python -m uv pip install llama-cpp-python[all] --verbose 
+          python -m uv pip install llama_cpp_python_custom_edition[all] --verbose
         shell: cmd
           
       - name: Test with pytest
@@ -58,7 +58,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install uv
-          RUST_LOG=trace python -m uv pip install llama-cpp-python[all] --verbose 
+          RUST_LOG=trace python -m uv pip install llama_cpp_python_custom_edition[all] --verbose
         shell: bash
 
       - name: Install dependencies (Windows)
@@ -68,7 +68,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install uv
-          python -m uv pip install llama-cpp-python[all] --verbose 
+          python -m uv pip install llama_cpp_python_custom_edition[all] --verbose
         shell: cmd
           
       - name: Test with pytest
@@ -94,7 +94,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install uv
-          RUST_LOG=trace python -m uv pip install llama-cpp-python[all] --verbose 
+          RUST_LOG=trace python -m uv pip install llama_cpp_python_custom_edition[all] --verbose
         shell: bash
 
       - name: Install dependencies (Windows)
@@ -104,7 +104,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install uv
-          python -m uv pip install llama-cpp-python[all] --verbose 
+          python -m uv pip install llama_cpp_python_custom_edition[all] --verbose
         shell: cmd
           
       - name: Test with pytest

@@ -5162,12 +5162,14 @@ prompt: The prompt to generate text from.
                     )
 
                 (matching_additional_file,) = matching_additional_files
+                additional_subfolder = str(Path(matching_additional_file).parent)
+                additional_file_name = Path(matching_additional_file).name
 
                 # download the additional file
                 hf_hub_download(
                     repo_id=repo_id,
-                    filename=matching_additional_file,
-                    subfolder=subfolder,
+                    filename=additional_file_name,
+                    subfolder=additional_subfolder,
                     local_dir=local_dir,
                     local_dir_use_symlinks=local_dir_use_symlinks,
                     cache_dir=cache_dir,
@@ -5184,7 +5186,7 @@ prompt: The prompt to generate text from.
                 local_files_only=True,
             )
         else:
-            model_path = os.path.join(local_dir, filename)
+            model_path = os.path.join(local_dir, matching_file)
 
         # loading the first file of a sharded GGUF loads all remaining shard files in the subfolder
         return cls(

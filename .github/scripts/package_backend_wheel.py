@@ -102,10 +102,10 @@ import llama_cpp
 
 print("Python:", platform.python_version(), flush=True)
 print("llama_cpp:", llama_cpp.__version__, flush=True)
-print("Distribution:", importlib.metadata.version("llama_cpp_python"), flush=True)
+print("Distribution:", importlib.metadata.version("llama_cpp_python_custom_edition"), flush=True)
 print("Loaded from:", llama_cpp.__file__, flush=True)
 assert llama_cpp.__version__ == sys.argv[1]
-assert importlib.metadata.version("llama_cpp_python") == sys.argv[1]
+assert importlib.metadata.version("llama_cpp_python_custom_edition") == sys.argv[1]
 print("Native system info:", llama_cpp.llama_print_system_info().decode(), flush=True)
 """
     # Isolated Python excludes the checkout and PYTHONPATH from module lookup.

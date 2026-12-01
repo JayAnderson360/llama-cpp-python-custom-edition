@@ -1,10 +1,10 @@
-# LLM Wiki Schema – llama-cpp-python
+# LLM Wiki Schema – llama.cpp Python Custom Edition
 
 **Schema Metadata**:
 
-- **Author**: JamePeng
-- **Maintainer**: Human and LLM-assisted documentation workflow
-- **Project**: [llama-cpp-python](https://github.com/JamePeng/llama-cpp-python) wiki
+- **Author**: JayAnderson360
+- **Maintainer**: JayAnderson360
+- **Project**: [llama.cpp Python Custom Edition](https://github.com/JayAnderson360/llama-cpp-python-custom-edition) documentation
 - **Last Modified**: 2026-09-15
 - **Version Target**: current checked-out source
 - **Schema Version**: 0.5

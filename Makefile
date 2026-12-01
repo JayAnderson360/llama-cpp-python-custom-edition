@@ -1,3 +1,5 @@
+CONFIG_FILE ?= config.json
+
 update:
 	poetry install
 	git submodule update --init --recursive
@@ -83,10 +85,16 @@ test:
 	python3 -m pytest --full-trace -v
 
 docker:
-	docker build -t llama-cpp-python:latest -f docker/simple/Dockerfile .
+	docker build -t llama-cpp-python-custom-edition:latest -f docker/simple/Dockerfile .
+
+get-releases:
+	python3 scripts/get_releases.py
+
+package-index:
+	python3 scripts/releases_to_pep_503.py
 
 run-server:
-	python3 -m llama_cpp.server --model ${MODEL}
+	python3 -m llama_cpp.server -C "$(CONFIG_FILE)"
 
 clean:
 	- cd vendor/llama.cpp && make clean
@@ -109,4 +117,7 @@ clean:
 	deploy.pypi \
 	deploy.gh-docs \
 	docker \
+	get-releases \
+	package-index \
+	run-server \
 	clean

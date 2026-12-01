@@ -914,11 +914,19 @@ def test_mtmd_resampler_stream_and_lifetime(mtmd, rate_in, rate_out):
 
 def test_mtmd_native_audio_helpers(mtmd):
     count = ctypes.c_size_t(17)
-    assert not mtmd.mtmd_gen_state_get_ref_codes(None, ctypes.byref(count))
-    assert count.value == 0
+    if getattr(mtmd.mtmd_gen_state_get_ref_codes, "__ctypes_optional__", False):
+        with pytest.raises(RuntimeError, match="mtmd_gen_state_get_ref_codes"):
+            mtmd.mtmd_gen_state_get_ref_codes(None, ctypes.byref(count))
+    else:
+        assert not mtmd.mtmd_gen_state_get_ref_codes(None, ctypes.byref(count))
+        assert count.value == 0
     assert mtmd.mtmd_helper_gen_audio_max_frames(None) == 0
     buf = ctypes.create_string_buffer(16)
-    assert mtmd.mtmd_gen_audio_g2p(None, b"word", buf, len(buf)) == 0
+    if getattr(mtmd.mtmd_gen_audio_g2p, "__ctypes_optional__", False):
+        with pytest.raises(RuntimeError, match="mtmd_gen_audio_g2p"):
+            mtmd.mtmd_gen_audio_g2p(None, b"word", buf, len(buf))
+    else:
+        assert mtmd.mtmd_gen_audio_g2p(None, b"word", buf, len(buf)) == 0
     bitmap = mtmd.mtmd_bitmap_init_from_audio(1, (ctypes.c_float * 1)(0))
     assert bitmap
     try:

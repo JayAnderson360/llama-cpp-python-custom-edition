@@ -16,6 +16,27 @@ from llama_cpp import llama_grammar
 from llama_cpp import _internals
 
 
+def test_bpe_nfc_normalization_is_explicit_and_preserves_plain_tokenization():
+    from contextlib import closing
+
+    path = Path(__file__).resolve().parents[1] / 'vendor/llama.cpp/models/ggml-vocab-qwen2.gguf'
+    decomposed = 'cafe\u0301 na\u00efve e\u0301'.encode()
+    composed = 'caf\u00e9 na\u00efve \u00e9'.encode()
+    observed = {}
+    for enabled in (False, True):
+        with closing(llama_cpp.Llama(
+            model_path=str(path), vocab_only=True, n_ctx=32, n_gpu_layers=0, verbose=False,
+            kv_overrides={'tokenizer.ggml.normalizer.nfc': enabled},
+        )) as model:
+            observed[enabled] = (
+                model.tokenize(decomposed, add_bos=False), model.tokenize(composed, add_bos=False),
+                model.tokenize(b'ordinary ASCII 123', add_bos=False),
+            )
+    assert observed[False][0] != observed[False][1]
+    assert observed[True][0] == observed[True][1] == observed[False][1]
+    assert observed[True][2] == observed[False][2]
+
+
 @pytest.mark.parametrize('schema, expected', [
     ({}, 'root ::= value'),
     ({'type': 'array', 'items': {}}, 'item ::= value'),

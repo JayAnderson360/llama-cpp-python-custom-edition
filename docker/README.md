@@ -1,74 +1,63 @@
-### Install Docker Server
-> [!IMPORTANT]  
-> This was tested with Docker running on Linux. <br>If you can get it working on Windows or MacOS, please update this `README.md` with a PR!<br>
+# Custom Edition containers
 
-[Install Docker Engine](https://docs.docker.com/engine/install)
+Build from the Custom Edition repository root with its engine submodule
+initialized. Each image installs the local checkout and starts Advanced with
+`python -m llama_cpp.server -C /app/config.json`.
 
+| Dockerfile | Backend |
+| --- | --- |
+| `docker/simple/Dockerfile` | CPU |
+| `docker/openblas_simple/Dockerfile` | CPU with OpenBLAS |
+| `docker/open_llama/Dockerfile` | CPU with OpenBLAS |
+| `docker/cuda_simple/Dockerfile` | NVIDIA CUDA |
 
-## Simple Dockerfiles for building the llama-cpp-python server with external model bin files
-### openblas_simple
-A simple Dockerfile for non-GPU OpenBLAS, where the model is located outside the Docker image:
-```
-cd ./openblas_simple
-docker build -t openblas_simple .
-docker run --cap-add SYS_RESOURCE -e USE_MLOCK=0 -e MODEL=/var/model/<model-path> -v <model-root-path>:/var/model -t openblas_simple
-```
-where `<model-root-path>/<model-path>` is the full path to the model file on the Docker host system.
+## Build and run
 
---------------------------------------------------------------------------
-
-### cuda_simple
-
-> [!WARNING]  
-> **NVIDIA Container Toolkit**: You must have the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html) installed on the host. The `12.8.1-cudnn-devel-ubuntu22.04` images currently in use generally include the necessary NVCC compilation environment.<br>
-> **VRAM**: Ensure your GPU has enough VRAM to load the model.
-
-A Dockerfile that builds `llama-cpp-python` from source (with CUDA 12.8 support) and runs an OpenAI-compatible API server.
-
-#### 1. Build
-Note: The build process will compile the llama.cpp C++ backend, which may take several tens of minutes.
-```bash
-cd ./cuda_simple
-docker build -t cuda_simple .
-```
-#### 2. Run
-```bash
-docker run --gpus=all --cap-add SYS_RESOURCE -e USE_MLOCK=0 -e MODEL=/app/models/<model-path> -v /path/to/your/models:/app/models -t cuda_simple
-```
-`--gpus=all`: Enables GPU access.<br>
-`-e MODEL=...`: Specifies the path to the model inside the container.
-
---------------------------------------------------------------------------
-
-### "Open-Llama-in-a-box"
-Download an Apache V2.0 licensed 3B params Open LLaMA model and install into a Docker image that runs an OpenBLAS-enabled llama-cpp-python server:
-```
-$ cd ./open_llama
-./build.sh
-./start.sh
+```sh
+docker build -t custom-edition -f docker/simple/Dockerfile .
+docker run --rm -p 8000:8000 \
+  --mount type=bind,source=/absolute/path/config.json,target=/app/config.json,readonly \
+  --mount type=bind,source=/absolute/path/models,target=/models,readonly \
+  custom-edition
 ```
 
-### Manually choose your own Llama model from Hugging Face
-`python3 ./hug_model.py -a TheBloke -t llama`
-You should now have a model in the current directory and `model.bin` symlinked to it for the subsequent Docker build and copy step. e.g.
+Set `server.host` to `0.0.0.0` in the configuration for container access.
+Model paths in that configuration refer to the container's `/models` mount.
+`CONFIG_FILE` selects a different configuration path inside the container.
+See the [server configuration guide](../docs/server.md) and the
+[single-model example](../examples/server-configs/single.json).
+
+The `open_llama` helper scripts also accept the configuration and model mounts.
+They resolve the repository root from their own location.
+
+```sh
+sh docker/open_llama/build.sh
+CONFIG_FILE=/absolute/path/config.json MODEL_DIR=/absolute/path/models \
+  sh docker/open_llama/start.sh
 ```
-docker $ ls -lh *.bin
--rw-rw-r-- 1 user user 4.8G May 23 18:30 <downloaded-model-file>q5_1.bin
-lrwxrwxrwx 1 user user   24 May 23 18:30 model.bin -> <downloaded-model-file>q5_1.bin
+
+`IMAGE_NAME` selects the helper image name and `PORT` selects the host port.
+
+## CUDA
+
+Select the CUDA architecture at build time and enable GPU access at startup.
+For an RTX 5080, compute capability 12.0 is `120`.
+
+```sh
+docker build -t custom-edition-cuda -f docker/cuda_simple/Dockerfile \
+  --build-arg CUDA_DOCKER_ARCH=120 .
+docker run --rm --gpus all -p 8000:8000 \
+  --mount type=bind,source=/absolute/path/config.json,target=/app/config.json,readonly \
+  --mount type=bind,source=/absolute/path/models,target=/models,readonly \
+  custom-edition-cuda
 ```
 
-> [!NOTE]  
-> Make sure you have enough disk space to download the model. As the model is then copied into the image you will need at least
-**TWICE** as much disk space as the size of the model:<br>
+The host needs an NVIDIA driver and Docker GPU support. Choose
+`CUDA_DOCKER_ARCH` for the GPU that will run the image. Set the Advanced
+configuration's `n_gpu_layers` for the desired model offload.
 
-| Model |  Quantized size |
-|------:|----------------:|
-|    3B |            3 GB |
-|    7B |            5 GB |
-|   13B |           10 GB |
-|   33B |           25 GB |
-|   65B |           50 GB |
+## Validation records
 
-
-> [!NOTE]  
-> If you want to pass or tune additional parameters, customise `./start_server.sh` before running `docker build ...`
+The temporary local Docker exception and its cleanup evidence are recorded in
+the PC 50.2 validation workspace. The [validation boundaries](../docs/validation-boundaries.md)
+describe the approved source and validation locations.

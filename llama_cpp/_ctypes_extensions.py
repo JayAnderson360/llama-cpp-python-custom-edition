@@ -21,9 +21,9 @@ from typing import (
 from typing_extensions import TypeAlias
 
 def _version_at_least(version: str) -> bool:
-    """Check whether installed llama-cpp-python version meets requirement."""
+    """Check whether the installed Custom Edition meets a version requirement."""
     try:
-        current = importlib.metadata.version("llama-cpp-python")
+        current = importlib.metadata.version("llama_cpp_python_custom_edition")
         from packaging.version import Version
         return Version(current) >= Version(version)
     except Exception:
@@ -161,7 +161,7 @@ def load_shared_library(lib_base_name: str, base_paths: Union[pathlib.Path, list
     if lib_path:
         try:
             lib = ctypes.CDLL(lib_path, **cdll_args)
-            print(f"[llama-cpp-python].find_library: loaded library from {lib_path}")
+            print(f"[llama-cpp-python-custom-edition].find_library: loaded library from {lib_path}")
             return lib
         except Exception as e:
             errors.append(f"{lib_path}: {e}")
@@ -174,7 +174,7 @@ def load_shared_library(lib_base_name: str, base_paths: Union[pathlib.Path, list
             if lib_path.exists():
                 try:
                     lib = ctypes.CDLL(str(lib_path), **cdll_args)
-                    print(f"[llama-cpp-python].provided_path: loaded library from {lib_path}")
+                    print(f"[llama-cpp-python-custom-edition].provided_path: loaded library from {lib_path}")
                     return lib
                 except Exception as e:
                     errors.append(f"{lib_path}: {e}")
@@ -293,7 +293,7 @@ def ctypes_function_for_shared_library(lib: ctypes.CDLL):
             # Optional extension API.
             # Keep import working when the symbol is unavailable.
             print(
-                "[llama-cpp-python].ctypes_function: WARNING! optional API unavailable\n"
+                "[llama-cpp-python-custom-edition].ctypes_function: WARNING! optional API unavailable\n"
                 f"  symbols: {', '.join(symbol_names)}\n"
                 f"  library: {getattr(lib, '_name', '<unknown>')}"
             )

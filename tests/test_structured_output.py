@@ -49,8 +49,8 @@ PACKAGE.LlamaGrammar = grammar.LlamaGrammar
 server_package = types.ModuleType(PREFIX + ".server")
 server_package.__path__ = [str(ROOT / "llama_cpp" / "server")]
 sys.modules[server_package.__name__] = server_package
-server_types = load_module("server.types")
-server_errors = load_module("server.errors")
+from llama_cpp.server import server as server_types
+
 
 
 def extract_functions(path, names, namespace, method=False):
@@ -106,41 +106,54 @@ PERSON = {"type": "object", "properties": {"age": {"type": "integer", "minimum":
 
 
 def http_app(handler):
-    import anyio
-    from fastapi import APIRouter, Body, FastAPI, HTTPException, Request, status
-    from sse_starlette.sse import EventSourceResponse
-    from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
-    from functools import partial
+    from types import SimpleNamespace
+    from llama_cpp.server import server
 
-    model = FakeLlama(handler)
+    class Formatter:
+        next_stream_chunk = staticmethod(server.OpenAIFormatter.next_stream_chunk)
+        next_stream_output = staticmethod(server.OpenAIFormatter.next_stream_output)
+        encode_sse_payload = staticmethod(server.OpenAIFormatter.encode_sse_payload)
 
-    async def get_llama_proxy():
-        yield lambda model_name: model
+        def completion_request_from_chat_request(self, body):
+            return SimpleNamespace(
+                payload=body, prompt_text="", prompt_plan=None,
+                grammar_text=None, tool_name=None, generation_prompt="",
+            )
 
-    def get_server_settings():
-        yield types.SimpleNamespace(interrupt_requests=False)
+        def collect_completion(self, stream):
+            while True:
+                try:
+                    next(stream)
+                except StopIteration as stop:
+                    return stop.value
 
-    namespace = dict(
-        __name__=PREFIX + ".http_test", json=json, contextlib=contextlib,
-        typing=__import__("typing"), anyio=anyio, llama_cpp=PACKAGE,
-        Request=Request, Body=Body, HTTPException=HTTPException, status=status,
-        CreateChatCompletionRequest=server_types.CreateChatCompletionRequest,
-        CreateCompletionRequest=server_types.CreateCompletionRequest,
-        get_llama_proxy=get_llama_proxy, get_server_settings=get_server_settings,
-        EventSourceResponse=EventSourceResponse, partial=partial,
-        run_in_threadpool=run_in_threadpool, iterate_in_threadpool=iterate_in_threadpool,
-        _ping_message_factory=None, llama_outer_lock=anyio.Lock(),
-        structured_output_error=server_errors.structured_output_error,
-        **{name: getattr(structured, name) for name in (
-            "prepare_response_format", "check_structured_output_options",
-            "StructuredOutputRequestError", "StructuredOutputValidationError")},
-    )
-    extract_functions(ROOT / "llama_cpp" / "server" / "app.py",
-                      {"create_chat_completion", "prepare_request_resources", "get_event_publisher", "_receive_chat_events"}, namespace)
-    router = APIRouter(route_class=server_errors.RouteErrorHandler)
-    router.add_api_route("/v1/chat/completions", namespace["create_chat_completion"], methods=["POST"], response_model=None)
-    app = FastAPI()
-    app.include_router(router)
+        def convert_completion_response_to_chat(self, completion, *args, **kwargs):
+            return completion
+
+        def convert_completion_chunk_to_chat_chunks(self, chunk, *args, **kwargs):
+            return [chunk]
+
+    class Service:
+        formatter = Formatter()
+        scheduler = SimpleNamespace(model=SimpleNamespace(model_path="test", model_alias="test"))
+
+        def request_from_prepared(self, **kwargs):
+            return SimpleNamespace(payload=kwargs["payload"], id="test", created=0)
+
+        def submit_request(self, request):
+            output = handler(**request.payload.model_dump(by_alias=True, exclude_none=True))
+
+            def stream():
+                if request.payload.stream:
+                    yield from output
+                    return envelope("")
+                return output
+                yield  # Make nonstreaming results use the same generator contract.
+
+            return stream(), lambda: None
+
+    app = server.create_app()
+    app.state.service = Service()
     return app
 
 
@@ -347,7 +360,7 @@ class StructuredOutputTests(unittest.TestCase):
             messages=[{"role": "assistant", "content": "prior answer"}],
             response_format={"type": "json_object", "schema": PERSON, "strict": True},
         )
-        value = body.model_dump()
+        value = body.model_dump(by_alias=True, exclude_none=True)
         self.assertEqual(value["response_format"]["schema"], PERSON)
         self.assertNotIn("name", value["messages"][0])
 
@@ -403,7 +416,6 @@ class StructuredOutputTests(unittest.TestCase):
         self.assertFalse([warning for warning in recorded
                           if issubclass(warning.category, ResourceWarning) and "MemoryObject" in str(warning.message)])
 
-    @unittest.skipUnless(importlib.util.find_spec("instructor"), "optional Instructor integration dependency")
     def test_actual_instructor_dynamic_models_and_business_validation_retry(self):
         import instructor
         import openai

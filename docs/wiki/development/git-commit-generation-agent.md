@@ -4,7 +4,8 @@ page_type: development-helper
 source_file: docs/wiki/development/git-commit-generation-agent.md
 last_updated: 2026-10-13
 version_target: "latest"
-author: JamePeng
+author: JayAnderson360
+maintainer: JayAnderson360
 audience: maintainers
 ---
 

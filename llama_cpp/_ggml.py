@@ -7,7 +7,6 @@ import enum
 import os
 import pathlib
 from llama_cpp._ctypes_extensions import (
-    _version_at_least,
     load_shared_library,
     ctypes_function_for_shared_library,
 )
@@ -29,10 +28,6 @@ def _preload_openmp_runtime():
 
     # Only Windows DLL loading requires this workaround.
     if os.name != "nt":
-        return
-
-    # Keep compatibility with older package versions.
-    if not _version_at_least("0.3.39"):
         return
 
     # Some ComfyUI environments include complex software packages and may also contain
@@ -532,7 +527,7 @@ class GGML_OP(enum.IntEnum):
     GGML_OP_GLU = 98
 
     GGML_OP_SLEEP = 99
-    GGML_OP_COUNT = 100
+    GGML_OP_COUNT = 100 if hasattr(libggml_base, "ggml_sleep") else 99
 
 # enum ggml_unary_op {
 #     GGML_UNARY_OP_ABS,
@@ -794,7 +789,10 @@ ggml_tensor_p = ctypes.POINTER(ggml_tensor)
 
 
 # GGML_API struct ggml_tensor * ggml_sleep(struct ggml_context * ctx, struct ggml_tensor * a, int32_t us);
-@ggml_base_function("ggml_sleep", [ggml_context_p, ggml_tensor_p, ctypes.c_int32], ggml_tensor_p)
+@ggml_base_function(
+    "ggml_sleep", [ggml_context_p, ggml_tensor_p, ctypes.c_int32],
+    ggml_tensor_p, required=False,
+)
 def ggml_sleep(ctx: ggml_context_p, a: ggml_tensor_p, us: int) -> ggml_tensor_p:
     """Create a view that waits for us microseconds after a has executed."""
     ...

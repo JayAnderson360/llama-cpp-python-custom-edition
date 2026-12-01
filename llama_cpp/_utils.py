@@ -72,6 +72,13 @@ class suppress_stdout_stderr(object):
         self.old_stdout = self.sys.stdout
         self.old_stderr = self.sys.stderr
 
+        self._saved_stdout_copy = getattr(self.old_stdout, "_original_stdstream_copy", None)
+        self._saved_stderr_copy = getattr(self.old_stderr, "_original_stdstream_copy", None)
+        if self._saved_stdout_copy is not None:
+            self.old_stdout._original_stdstream_copy = self.old_stdout_fileno_undup
+        if self._saved_stderr_copy is not None:
+            self.old_stderr._original_stdstream_copy = self.old_stderr_fileno_undup
+
         self.os.dup2(outnull_file.fileno(), self.old_stdout_fileno_undup)
         self.os.dup2(errnull_file.fileno(), self.old_stderr_fileno_undup)
 
@@ -92,6 +99,11 @@ class suppress_stdout_stderr(object):
 
         self.os.close(self.old_stdout_fileno)
         self.os.close(self.old_stderr_fileno)
+
+        if self._saved_stdout_copy is not None:
+            self.old_stdout._original_stdstream_copy = self._saved_stdout_copy
+        if self._saved_stderr_copy is not None:
+            self.old_stderr._original_stdstream_copy = self._saved_stderr_copy
 
 
 class MetaSingleton(type):

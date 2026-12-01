@@ -134,7 +134,7 @@ jobs:
           if [[ "${{ runner.os }}" == "macOS" ]]; then
              sysctl -n machdep.cpu.brand_string
           fi
-          python -c "import llama_cpp; print('llama_cpp_python:', llama_cpp.__version__)"
+          python -c "import llama_cpp; print('llama_cpp_python_custom_edition:', llama_cpp.__version__)"
         shell: bash
 
       - name: Test with pytest by python ${{ matrix.python-version }}

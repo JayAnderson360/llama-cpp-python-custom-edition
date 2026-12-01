@@ -1440,7 +1440,10 @@ def mtmd_gen_audio_voice_name(ctx: mtmd_context_p, index: int) -> Optional[bytes
 
 
 # MTMD_API int32_t mtmd_gen_audio_g2p(const mtmd_context * ctx, const char * word, char * buf, size_t buf_size);
-@ctypes_function_mtmd("mtmd_gen_audio_g2p", [mtmd_context_p_ctypes, c_char_p, c_char_p, c_size_t], c_int32)
+@ctypes_function_mtmd(
+    "mtmd_gen_audio_g2p", [mtmd_context_p_ctypes, c_char_p, c_char_p, c_size_t],
+    c_int32, required=False,
+)
 def mtmd_gen_audio_g2p(ctx: mtmd_context_p, word: bytes, buf, buf_size: int) -> int:
     """Write NUL-terminated phonemes. Return byte length, 0 if unavailable, or -1 if too small."""
     ...
@@ -1517,7 +1520,7 @@ class mtmd_gen_inp(Structure):
         ("n_codes", c_size_t),
         ("feats", POINTER(c_float)),
         ("n_feats", c_size_t),
-        ("speed", c_float),
+    ] + ([("speed", c_float)] if hasattr(_libmtmd, "mtmd_gen_audio_g2p") else []) + [
         ("backbone_state", POINTER(c_uint8)),
         ("backbone_state_size", c_size_t),
         ("backbone_n_past", c_int32),
@@ -1645,7 +1648,10 @@ def mtmd_gen_state_set_ref(ctx: mtmd_context_p, state: mtmd_gen_state_p) -> int:
 
 
 # MTMD_API const int32_t * mtmd_gen_state_get_ref_codes(const mtmd_gen_state * state, size_t * n_codes);
-@ctypes_function_mtmd("mtmd_gen_state_get_ref_codes", [mtmd_gen_state_p_ctypes, POINTER(c_size_t)], POINTER(c_int32))
+@ctypes_function_mtmd(
+    "mtmd_gen_state_get_ref_codes", [mtmd_gen_state_p_ctypes, POINTER(c_size_t)],
+    POINTER(c_int32), required=False,
+)
 def mtmd_gen_state_get_ref_codes(
     state: Optional[mtmd_gen_state_p], n_codes: Optional[_Pointer[c_size_t]],
 ) -> _Pointer[c_int32]:

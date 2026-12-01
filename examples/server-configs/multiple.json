@@ -1,0 +1,24 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8000,
+    "cors_allow_origins": [
+      "http://localhost:3000"
+    ]
+  },
+  "models": [
+    {
+      "path": "/models/chat.gguf",
+      "alias": "chat"
+    },
+    {
+      "path": "/models/embedding.gguf",
+      "alias": "embeddings",
+      "embedding": true
+    },
+    {
+      "path": "/models/code.gguf",
+      "alias": "copilot-codex"
+    }
+  ]
+}

@@ -1731,13 +1731,16 @@ def dflash_model(request):
     if not target or not draft:
         pytest.skip(f"Set LLAMA_TEST_{request.param}_MODEL and LLAMA_TEST_{request.param}_DRAFT")
     assert os.path.isfile(target) and os.path.isfile(draft)
+    gpu_layers = int(os.environ.get(
+        f"LLAMA_TEST_{request.param}_N_GPU_LAYERS", os.environ.get("LLAMA_TEST_N_GPU_LAYERS", "0")
+    ))
     with closing(llama_cpp.Llama(
         model_path=target, n_ctx=256, n_batch=64, n_ubatch=64,
-        n_gpu_layers=int(os.environ.get("LLAMA_TEST_N_GPU_LAYERS", "0")),
+        n_gpu_layers=gpu_layers,
         verbose=False, ctx_checkpoints=4,
         speculative=SpecConfig(spec_type=SpeculativeType.DRAFT_DFLASH,
                                draft_model_path=draft, draft_n_max=3, draft_n_min=3,
-                               draft_n_gpu_layers=int(os.environ.get("LLAMA_TEST_N_GPU_LAYERS", "0"))),
+                               draft_n_gpu_layers=gpu_layers),
     )) as llm:
         assert llm.speculative.is_dflash2 == (request.param == "DFLASH2")
         assert llm.speculative.is_lilicorr == (request.param == "LILICORR")

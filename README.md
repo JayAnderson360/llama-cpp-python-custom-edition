@@ -1,56 +1,66 @@
 <p align="center">
-  <img src="docs/icon.png" alt="llama-cpp-python logo" width="300">
+  <img src="docs/icon.png" alt="llama.cpp Python Custom Edition logo" width="300">
 </p>
 
-# Efficient Python Bindings for [`llama.cpp`](https://github.com/ggml-org/llama.cpp) library
+# llama.cpp Python Custom Edition
 
-[![Tests](https://github.com/JamePeng/llama-cpp-python/actions/workflows/test.yaml/badge.svg?branch=main)](https://github.com/JamePeng/llama-cpp-python/actions/workflows/test.yaml)
-![GitHub Tag](https://img.shields.io/github/v/tag/JamePeng/llama-cpp-python)
-[![PyPI - License](https://img.shields.io/pypi/l/llama-cpp-python)](https://pypi.org/project/llama-cpp-python/)
-[![PyPI - Downloads](https://static.pepy.tech/badge/llama-cpp-python/month)](https://pepy.tech/projects/llama-cpp-python)
-[![GitHub Downloads](https://img.shields.io/github/downloads/JamePeng/llama-cpp-python/total.svg?label=GitHub%20Downloads)](https://github.com/JamePeng/llama-cpp-python/releases)
+[![Tests](https://github.com/JayAnderson360/llama-cpp-python-custom-edition/actions/workflows/test.yaml/badge.svg?branch=main)](https://github.com/JayAnderson360/llama-cpp-python-custom-edition/actions/workflows/test.yaml)
+![GitHub Tag](https://img.shields.io/github/v/tag/JayAnderson360/llama-cpp-python-custom-edition)
+[![MIT License](https://img.shields.io/pypi/l/llama-cpp-python-custom-edition)](LICENSE.md)
+![Maintained by JayAnderson360](https://img.shields.io/badge/maintainer-JayAnderson360-blue)
 
-Efficient Python bindings for **ggml-org's** [`llama.cpp`](https://github.com/ggml-org/llama.cpp) library.
+Python bindings and an Advanced OpenAI-compatible server for **ggml-org's** [`llama.cpp`](https://github.com/ggml-org/llama.cpp) library.
+The distribution package is `llama_cpp_python_custom_edition` (version `0.1.0`),
+while the import package remains `llama_cpp` for API compatibility.
+
+## Project identity
+
+- Maintainer and project author: **JayAnderson360**
+- Repository: [JayAnderson360/llama-cpp-python-custom-edition](https://github.com/JayAnderson360/llama-cpp-python-custom-edition)
+- The Custom Edition is developed and released independently.
+- The MIT license and required provenance notices remain in [LICENSE.md](LICENSE.md).
+- Historical and compatibility references are collected in [docs/reference-sources.md](docs/reference-sources.md).
+
 This package provides:
 
 - Low-level access to C API via `ctypes` interface.
     - [Low-level API](#low-level-api)
     - [Low-level tutorial and examples](examples/low_level_api/README.md)
-    - [llama_cpp_lib](https://github.com/JamePeng/llama-cpp-python/blob/main/llama_cpp/llama_cpp.py)
-    - [mtmd_cpp_lib](https://github.com/JamePeng/llama-cpp-python/blob/main/llama_cpp/mtmd_cpp.py)
-    - [ggml_cpp_lib](https://github.com/JamePeng/llama-cpp-python/blob/main/llama_cpp/_ggml.py)
+    - [llama_cpp_lib](https://github.com/JayAnderson360/llama-cpp-python-custom-edition/blob/main/llama_cpp/llama_cpp.py)
+    - [mtmd_cpp_lib](https://github.com/JayAnderson360/llama-cpp-python-custom-edition/blob/main/llama_cpp/mtmd_cpp.py)
+    - [ggml_cpp_lib](https://github.com/JayAnderson360/llama-cpp-python-custom-edition/blob/main/llama_cpp/_ggml.py)
         - *Note: Synchronize ggml's ctypes calls as needed, but won't fully implement it, because most of it is called at the lower level in the upstream llama.cpp.*
 - High-level Python API for text completion
-    - OpenAI-like API and Type([llama_types.py](https://github.com/JamePeng/llama-cpp-python/blob/main/llama_cpp/llama_types.py))
+    - OpenAI-like API and Type([llama_types.py](https://github.com/JayAnderson360/llama-cpp-python-custom-edition/blob/main/llama_cpp/llama_types.py))
     - [High-level API](#high-level-api)
-    - [Continuing Assistant Responses (Prefill)](https://github.com/JamePeng/llama-cpp-python#continuing-assistant-responses-prefill)
-    - [Dynamic LoRA Routing & Control Vectors (Multi-Tenant Serving)](https://github.com/JamePeng/llama-cpp-python#dynamic-lora-routing--control-vectors-multi-tenant-serving)
-        - [Dynamic LoRA Example](https://github.com/JamePeng/llama-cpp-python#dynamic-lora-example)
-        - [Control Vector Injection (Representation Engineering)](https://github.com/JamePeng/llama-cpp-python#control-vector-injection-representation-engineering)
-    - [Sampling Configuration & Usage (LlamaSamplingParams)](https://github.com/JamePeng/llama-cpp-python#sampling-configuration--usage-llamasamplingparams)
-        - [How to use the ReasoningBudgetSampler](https://github.com/JamePeng/llama-cpp-python#reasoning-budget-first-reasoning-block)
-    - [Speculative Decoding](https://github.com/JamePeng/llama-cpp-python#speculative-decoding)
-        - [MTP speculative decoding](https://github.com/JamePeng/llama-cpp-python#mtp-speculative-decoding)
+    - [Continuing Assistant Responses (Prefill)](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#continuing-assistant-responses-prefill)
+    - [Dynamic LoRA Routing & Control Vectors (Multi-Tenant Serving)](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#dynamic-lora-routing--control-vectors-multi-tenant-serving)
+        - [Dynamic LoRA Example](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#dynamic-lora-example)
+        - [Control Vector Injection (Representation Engineering)](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#control-vector-injection-representation-engineering)
+    - [Sampling Configuration & Usage (LlamaSamplingParams)](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#sampling-configuration--usage-llamasamplingparams)
+        - [How to use the ReasoningBudgetSampler](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#reasoning-budget-first-reasoning-block)
+    - [Speculative Decoding](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#speculative-decoding)
+        - [MTP speculative decoding](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#mtp-speculative-decoding)
             - [Qwen3.5 image chat with MTP](#qwen35-image-chat-with-mtp)
-        - [DFlash, DFlash2, and DSpark speculative decoding](https://github.com/JamePeng/llama-cpp-python#dflash-dflash2-and-dspark-speculative-decoding)
-        - [N-gram speculative decoding](https://github.com/JamePeng/llama-cpp-python#n-gram-speculative-decoding)
-    - [Multi-modal Models Support](https://github.com/JamePeng/llama-cpp-python#multi-modal-models)
+        - [DFlash, DFlash2, and DSpark speculative decoding](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#dflash-dflash2-and-dspark-speculative-decoding)
+        - [N-gram speculative decoding](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#n-gram-speculative-decoding)
+    - [Multi-modal Models Support](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#multi-modal-models)
         - Support Models Lists
-        - [Introducing Generic MTMD Chat Handler](https://github.com/JamePeng/llama-cpp-python#generic-mtmd-chat-handler)
-        - [Loading a Local Video With Generic MTMD](https://github.com/JamePeng/llama-cpp-python#loading-a-local-video-with-generic-mtmd)
-        - [Loading a Local Image With Qwen3VL(Thinking/Instruct)](https://github.com/JamePeng/llama-cpp-python#loading-a-local-image-with-qwen3vlthinkinginstruct)
-        - [Speech Recognition With Qwen3-ASR (Speech-to-Text)](https://github.com/JamePeng/llama-cpp-python#speech-recognition-with-qwen3-asr-speech-to-text)
+        - [Introducing Generic MTMD Chat Handler](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#generic-mtmd-chat-handler)
+        - [Loading a Local Video With Generic MTMD](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#loading-a-local-video-with-generic-mtmd)
+        - [Loading a Local Image With Qwen3VL(Thinking/Instruct)](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#loading-a-local-image-with-qwen3vlthinkinginstruct)
+        - [Speech Recognition With Qwen3-ASR (Speech-to-Text)](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#speech-recognition-with-qwen3-asr-speech-to-text)
         - [Speech Synthesis With MTMD (Text-to-Speech)](#speech-synthesis-with-mtmd-text-to-speech)
-        - [Comprehensive Omni MultiModal Example: Gemma-4 (Vision + Audio + Video + Text)](https://github.com/JamePeng/llama-cpp-python#comprehensive-omni-multimodal-example-gemma-4-vision--audio--video--text)
-    - [Embeddings & Reranking (GGUF)](https://github.com/JamePeng/llama-cpp-python#embeddings--reranking-gguf)
-        - [1. Text Embeddings (Vector Search)](https://github.com/JamePeng/llama-cpp-python#1-text-embeddings-vector-search)
-        - [2. Reranking (Cross-Encoder Scoring)](https://github.com/JamePeng/llama-cpp-python#2-reranking-cross-encoder-scoring)
-        - [3. Normalization](https://github.com/JamePeng/llama-cpp-python#3-normalization)
-        - [4. Multimodal Embeddings](https://github.com/JamePeng/llama-cpp-python#4-multimodal-embeddings)
-- [FAQ](https://github.com/JamePeng/llama-cpp-python#faq)
+        - [Comprehensive Omni MultiModal Example: Gemma-4 (Vision + Audio + Video + Text)](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#comprehensive-omni-multimodal-example-gemma-4-vision--audio--video--text)
+    - [Embeddings & Reranking (GGUF)](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#embeddings--reranking-gguf)
+        - [1. Text Embeddings (Vector Search)](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#1-text-embeddings-vector-search)
+        - [2. Reranking (Cross-Encoder Scoring)](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#2-reranking-cross-encoder-scoring)
+        - [3. Normalization](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#3-normalization)
+        - [4. Multimodal Embeddings](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#4-multimodal-embeddings)
+- [FAQ](https://github.com/JayAnderson360/llama-cpp-python-custom-edition#faq)
 
 The project's maintained documentation is available in [docs/wiki](docs/wiki/index.md)
-and published to the [project wiki](https://github.com/JamePeng/llama-cpp-python/wiki).
+and the reference-source list is available in [docs/reference-sources.md](docs/reference-sources.md).
 It follows the LLM Wiki approach, and contributions to its maintenance are welcome :)
 
 For manual inference, see [Llama Batch](docs/wiki/modules/LlamaBatch.md).
@@ -59,9 +69,11 @@ For text/image/audio vectors, see [Embeddings and Reranking](docs/wiki/features/
 
 ## Discussions
 
-Starting March 2026, I am excited to announce that we have officially enabled the **Discussions** tab for `llama-cpp-python`!
+The Custom Edition roadmap and release discussions belong to the
+[Custom Edition repository](https://github.com/JayAnderson360/llama-cpp-python-custom-edition/discussions).
 
-You can access it right here: [GitHub Discussions](https://github.com/JamePeng/llama-cpp-python/discussions).
+Upstream projects remain linked in [Reference sources](docs/reference-sources.md)
+for historical behavior and compatibility research.
 
 **Why Discussions? & Updates on Documentation**
 As the project has evolved, some older documentation pages have become bloated or outdated. For timely updates alongside the maintained wiki:
@@ -80,7 +92,7 @@ Thank you for your continuous support!
 
 ## Installation
 
-For a structured source-install and backend build guide, see [docs/wiki/install.md](https://github.com/JamePeng/llama-cpp-python/blob/main/docs/wiki/install.md).
+For a structured source-install and backend build guide, see [docs/wiki/install.md](docs/wiki/install.md).
 
 Requirements:
 
@@ -95,12 +107,12 @@ Requirements:
 To install the package, run:
 - Method 1:
     ```bash
-    pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git"
+    pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git"
     ```
 - Method 2:
     ```bash
-    git clone https://github.com/JamePeng/llama-cpp-python --recursive
-    cd llama-cpp-python
+    git clone https://github.com/JayAnderson360/llama-cpp-python-custom-edition --recursive
+    cd llama-cpp-python-custom-edition
     python -m pip install -U pip
     pip install .
     ```
@@ -121,19 +133,19 @@ All `llama.cpp` cmake build options can be set via the `CMAKE_ARGS` environment 
 ```bash
 # Linux and Mac
 CMAKE_ARGS="-DGGML_BLAS=ON -DGGML_BLAS_VENDOR=OpenBLAS" \
-  pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git"
+  pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git"
 ```
 
 ```powershell
 # Windows powershell
 $env:CMAKE_ARGS = "-DGGML_BLAS=ON -DGGML_BLAS_VENDOR=OpenBLAS"
-pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git"
+pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git"
 ```
 
 ```command prompt
 # Windows command prompt
 set CMAKE_ARGS = "-DGGML_BLAS=ON -DGGML_BLAS_VENDOR=OpenBLAS"
-pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git"
+pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git"
 ```
 </details>
 
@@ -148,7 +160,7 @@ They can also be set via `pip install -C / --config-settings` command and saved 
 
 ```bash
 pip install --upgrade pip # ensure pip is up to date
-pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git" \
+pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git" \
   -C cmake.args="-DGGML_BLAS=ON;-DGGML_BLAS_VENDOR=OpenBLAS"
 ```
 
@@ -179,13 +191,13 @@ Then, set the `GGML_CUDA=on` environment variable before installing:
 
 ```bash
 # Linux
-CMAKE_ARGS="-DGGML_CUDA=on" pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git"
+CMAKE_ARGS="-DGGML_CUDA=on" pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git"
 ```
 
 ```powershell
 # Windows
 $env:CMAKE_ARGS = "-DGGML_CUDA=on"
-pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git"
+pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git"
 ```
 
 **Programmatic Dependent Launch (PDL)** is available on compatible CUDA
@@ -233,7 +245,7 @@ Before `0.3.39-preview`:
 * `AVX2`: compiled with AVX2 instructions for newer CPUs.
 
 Check the releases page:
-https://github.com/JamePeng/llama-cpp-python/releases
+https://github.com/JayAnderson360/llama-cpp-python-custom-edition/releases
 
 </details>
 
@@ -243,7 +255,7 @@ https://github.com/JamePeng/llama-cpp-python/releases
 To install with OpenBLAS, set the `GGML_BLAS` and `GGML_BLAS_VENDOR` environment variables before installing:
 
 ```bash
-CMAKE_ARGS="-DGGML_BLAS=ON -DGGML_BLAS_VENDOR=OpenBLAS" pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git"
+CMAKE_ARGS="-DGGML_BLAS=ON -DGGML_BLAS_VENDOR=OpenBLAS" pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git"
 ```
 </details>
 
@@ -292,7 +304,7 @@ source /opt/intel/openvino/setupvars.sh
 # Windows
 "C:\Program Files (x86)\Intel\openvino_2026.0\setupvars.bat"
 # Build
-CMAKE_ARGS="-DGGML_OPENVINO=ON" pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git"
+CMAKE_ARGS="-DGGML_OPENVINO=ON" pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git"
 ```
 
 Embedding and reranking support is limited and depends on the model and device.
@@ -313,7 +325,7 @@ that every operation avoids the GPU. Build with `GGML_METAL=OFF` when a CPU-only
 Metal-free package is required.
 
 ```bash
-pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git"
+pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git"
 ```
 
 **Pre-built Wheel (New)**
@@ -325,7 +337,7 @@ It is also possible to install a pre-built wheel with Metal support. As long as 
 - Python Version is 3.10, 3.11, 3.12, 3.13 or 3.14
 
 Check the releases page:
-https://github.com/JamePeng/llama-cpp-python/releases
+https://github.com/JayAnderson360/llama-cpp-python-custom-edition/releases
 
 </details>
 
@@ -342,7 +354,7 @@ https://github.com/JamePeng/llama-cpp-python/releases
     To install with HIP / ROCm support for AMD cards, set the `GGML_HIP=ON` environment variable before installing:
 
     ```bash
-    CMAKE_ARGS="-DGGML_HIP=ON -DGPU_TARGETS=gfx1030" pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git"
+    CMAKE_ARGS="-DGGML_HIP=ON -DGPU_TARGETS=gfx1030" pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git"
     ```
     Note: `GPU_TARGETS` is optional, omitting it will build the code for all GPUs in the current system.
 
@@ -377,7 +389,7 @@ https://github.com/JamePeng/llama-cpp-python/releases
     $R = $ROCM_DEVEL -replace '\\', '/'
     $env:CMAKE_ARGS = "-DGGML_HIP=ON -DGGML_HIPBLAS=on -DGPU_TARGETS=gfx1200 -DCMAKE_HIP_ARCHITECTURES=gfx1200 -DCMAKE_C_COMPILER=`"$R/lib/llvm/bin/clang.exe`" -DCMAKE_CXX_COMPILER=`"$R/lib/llvm/bin/clang++.exe`" -DHIP_LIBRARIES=`"$R/lib/amdhip64.lib`" -DCMAKE_PREFIX_PATH=`"$R`""
 
-    pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git" --no-cache-dir
+    pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git" --no-cache-dir
     ```
 
     </details>
@@ -407,7 +419,7 @@ More Information see: https://github.com/ggml-org/llama.cpp/blob/master/docs/bui
 Then install with Vulkan support by set the `GGML_VULKAN=on` environment variable before installing:
 
 ```bash
-CMAKE_ARGS="-DGGML_VULKAN=on" pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git"
+CMAKE_ARGS="-DGGML_VULKAN=on" pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git"
 ```
 
 </details>
@@ -441,9 +453,9 @@ To install with SYCL support, set the `GGML_SYCL=on` environment variable before
 # Export relevant ENV variables
 source /opt/intel/oneapi/setvars.sh
 # Option 1: Use FP32 (recommended for better performance in most cases)
-CMAKE_ARGS="-DGGML_SYCL=on -DCMAKE_C_COMPILER=icx -DCMAKE_CXX_COMPILER=icpx" pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git"
+CMAKE_ARGS="-DGGML_SYCL=on -DCMAKE_C_COMPILER=icx -DCMAKE_CXX_COMPILER=icpx" pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git"
 # Option 2: Use FP16
-CMAKE_ARGS="-DGGML_SYCL=on -DCMAKE_C_COMPILER=icx -DCMAKE_CXX_COMPILER=icpx -DGGML_SYCL_F16=ON" pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git"
+CMAKE_ARGS="-DGGML_SYCL=on -DCMAKE_C_COMPILER=icx -DCMAKE_CXX_COMPILER=icpx -DGGML_SYCL_F16=ON" pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git"
 ```
 </details>
 
@@ -453,14 +465,14 @@ CMAKE_ARGS="-DGGML_SYCL=on -DCMAKE_C_COMPILER=icx -DCMAKE_CXX_COMPILER=icpx -DGG
 To install with RPC support, enable `GGML_RPC` in the CMake build:
 
 ```bash
-CMAKE_ARGS="-DGGML_RPC=ON" pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git"
+CMAKE_ARGS="-DGGML_RPC=ON" pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git"
 ```
 
 On Windows PowerShell:
 
 ```powershell
 $env:CMAKE_ARGS = "-DGGML_RPC=ON"
-pip install "llama-cpp-python @ git+https://github.com/JamePeng/llama-cpp-python.git"
+pip install "llama-cpp-python-custom-edition @ git+https://github.com/JayAnderson360/llama-cpp-python-custom-edition.git"
 ```
 
 You can download a prebuilt `ggml-rpc-server` from the official
@@ -1083,7 +1095,7 @@ print(response["choices"][0]["text"])
 
 ## Speculative Decoding
 
-[`llama-cpp-python`](https://github.com/JamePeng/llama-cpp-python) provides a stateful speculative-decoding path aligned with
+[`llama-cpp-python`](https://github.com/JayAnderson360/llama-cpp-python-custom-edition) provides a stateful speculative-decoding path aligned with
 the `begin -> process -> draft -> accept` lifecycle used by `llama.cpp`.
 Configure it with `speculative=SpecConfig(...)`; the older `draft_model=` API is
 deprecated and is kept only for compatibility with stateless draft callbacks.
@@ -1122,9 +1134,9 @@ draft GGUF's trained block size; benchmark several values on the deployment
 hardware because a longer block is not always faster.
 
 For the full API and lifecycle reference, see
-[Llama Speculative Decoding](https://github.com/JamePeng/llama-cpp-python/blob/main/docs/wiki/modules/LlamaSpeculative.md).
+[Llama Speculative Decoding](https://github.com/JayAnderson360/llama-cpp-python-custom-edition/blob/main/docs/wiki/modules/LlamaSpeculative.md).
 For a runnable selector-based workflow, see
-[DFlash2 Speculative Decoding](https://github.com/JamePeng/llama-cpp-python/blob/main/docs/wiki/examples/dflash2-speculative-decoding.md).
+[DFlash2 Speculative Decoding](https://github.com/JayAnderson360/llama-cpp-python-custom-edition/blob/main/docs/wiki/examples/dflash2-speculative-decoding.md).
 
 ### MTP speculative decoding
 
@@ -2583,61 +2595,30 @@ vectors = llm.embed(["query", "document"], normalize=2)
 
 ## Docker image
 
-See here: https://github.com/JamePeng/llama-cpp-python/tree/main/docker#cuda_simple
+See here: [Docker examples](docker/README.md).
 
-## OpenAI Compatible Web Server (Deprecated)
+## OpenAI Compatible Advanced Web Server
 
-`llama-cpp-python` offers a web server which aims to act as a drop-in replacement for the OpenAI API.
-This allows you to use llama.cpp compatible models with any OpenAI compatible client (language libraries, services, etc).
+The package now exposes the Advanced server as its only serving mode. It keeps
+the OpenAI-compatible Chat Completions surface and adds Responses over HTTP and
+WebSockets, scheduling, batching, multimodal inputs, caching, metrics, and
+runtime controls.
 
-To install the server package and get started:
-
-```bash
-pip install 'llama-cpp-python[server] @ git+https://github.com/JamePeng/llama-cpp-python.git'
-python3 -m llama_cpp.server --model models/7B/llama-model.gguf
-```
-
-For a source build with the CUDA backend on a POSIX shell:
+Install the server dependencies and start it with a YAML or JSON config:
 
 ```bash
-CMAKE_ARGS="-DGGML_CUDA=on" pip install 'llama-cpp-python[server] @ git+https://github.com/JamePeng/llama-cpp-python.git'
-python3 -m llama_cpp.server --model models/7B/llama-model.gguf --n_gpu_layers 35
+pip install 'llama-cpp-python-custom-edition[server]'
+python3 -m llama_cpp.server -C path/to/config.yaml
 ```
 
-Navigate to [http://localhost:8000/docs](http://localhost:8000/docs) to see the OpenAPI documentation.
-
-To bind to `0.0.0.0` to enable remote connections, use `python3 -m llama_cpp.server --host 0.0.0.0`.
-Similarly, to change the port (default is 8000), use `--port`.
-
-You probably also want to set the prompt format. For chatml, use
-
-```bash
-python3 -m llama_cpp.server --model models/7B/llama-model.gguf --chat_format chatml
-```
-
-That will format the prompt according to how model expects it. You can find the prompt format in the model card.
-For possible options, see [llama_cpp/llama_chat_format.py](llama_cpp/llama_chat_format.py) and look for lines starting with "@register_chat_format".
-
-If you have `huggingface-hub` installed, you can also use the `--hf_model_repo_id` flag to load a model from the Hugging Face Hub.
-
-```bash
-python3 -m llama_cpp.server --hf_model_repo_id Qwen/Qwen2-0.5B-Instruct-GGUF --model '*q8_0.gguf'
-```
-
-### Web Server Features
-
-The following links describe the upstream Python server. This fork retains the
-server as a deprecated component; newer Python features may not be exposed there.
-
-- [Local Copilot replacement](https://llama-cpp-python.readthedocs.io/en/latest/server/#code-completion)
-- [Function Calling support](https://llama-cpp-python.readthedocs.io/en/latest/server/#function-calling)
-- [Vision API support](https://llama-cpp-python.readthedocs.io/en/latest/server/#multimodal-models)
-- [Multiple Models](https://llama-cpp-python.readthedocs.io/en/latest/server/#configuration-and-multi-model-support)
+See [`llama_cpp/server/server.py`](llama_cpp/server/server.py) for the config
+schema and Advanced implementation.
 
 ## Documentation
 
-Documentation is maintained in [`docs/wiki`](docs/wiki) and published to the
-[project wiki](https://github.com/JamePeng/llama-cpp-python/wiki).
+Documentation is maintained in [`docs/wiki`](docs/wiki) and the
+[reference-source list](docs/reference-sources.md) records the upstream
+projects used for compatibility research.
 If you find any issues with the documentation, please open an issue or submit a PR.
 
 ## Development
@@ -2647,8 +2628,8 @@ This package is under active development and I welcome any contributions.
 To get started, clone the repository and install the package in editable / development mode:
 
 ```bash
-git clone https://github.com/JamePeng/llama-cpp-python --recursive
-cd llama-cpp-python
+git clone https://github.com/JayAnderson360/llama-cpp-python-custom-edition --recursive
+cd llama-cpp-python-custom-edition
 
 # Upgrade pip (required for editable mode)
 pip install --upgrade pip
@@ -2749,7 +2730,7 @@ Libraries from other authors are often smaller because they may only compile for
 
 ### Quick tips for develop/user (continuously updated):
 
-* 1. I've determined that `llama_cpp.server` is currently in a semi-deprecated state (meaning it won't be maintained unless absolutely necessary, and I might even consider deleting or separating it to reduce the library size). I highly recommend using the `llama-server` program maintained by the upstream `llama.cpp` project, which offers a lower-level implementation, more frequent maintenance and optimization, and more reliable API calls.
+* 1. The Advanced Python server is the package's serving entry point. It is configured through `llama_cpp/server/server.py` and supports both the Standard-compatible routes and its extended Responses, scheduling, batching, multimodal, caching, and runtime features.
 
 * 2. Regarding AMD and Intel graphics cards, AMD can use ROCm as the primary backend, while Intel's Sycl will encounter some compilation difficulties. I consistently recommend using the Vulkan backend for these two types of graphics cards for greater efficiency and stability, because the upstream `llama.cpp` Vulkan backend is actively maintained by many developers, generally allowing you to enjoy new feature optimizations and bug fixes earlier and faster.
 

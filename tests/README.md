@@ -27,12 +27,21 @@ successfully. Optional embedding and DFlash model pairs skip when unset.
 | `LLAMA_TEST_DFLASH_MODEL` / `LLAMA_TEST_DFLASH_DRAFT` | DFlash target and draft model |
 | `LLAMA_TEST_DFLASH2_MODEL` / `LLAMA_TEST_DFLASH2_DRAFT` | DFlash2 target and draft model |
 | `LLAMA_TEST_LILICORR_MODEL` / `LLAMA_TEST_LILICORR_DRAFT` | LiliCorr target and draft model |
+| `LLAMA_TEST_TINY_VOCA_MODEL` / `LLAMA_TEST_TINY_VOCA_MMPROJ` | Tiny Voca pronunciation and audio synthesis fixture |
+| `LLAMA_TEST_QWEN_TTS_MODEL` / `LLAMA_TEST_QWEN_TTS_MMPROJ` / `LLAMA_TEST_QWEN_TTS_REFERENCE` | Qwen3-TTS reference-audio synthesis fixture |
+| `LLAMA_TEST_QWEN_TTS_REF_MMPROJ` | Qwen3-TTS projector containing the reference encoder; populated reference-code access, reset, replacement, and malformed-media coverage |
+| `LLAMA_TEST_KOKORO_MODEL` / `LLAMA_TEST_KOKORO_MMPROJ` | Kokoro voice synthesis fixture |
 
 CI pins [Qwen2.5](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF)
 and [Qwen3.5-0.8B with its projector](https://huggingface.co/JamePeng2023/Qwen3.5-0.8B-GGUF).
 Larger compatible local models can use `LLAMA_TEST_N_GPU_LAYERS=-1` for full GPU
 offload; the default is `0`. Tokenizer tests use the vocabulary-only GGUF in
 `vendor/llama.cpp/models`.
+
+For mixed fixture sizes, `LLAMA_TEST_DFLASH_N_GPU_LAYERS`,
+`LLAMA_TEST_DFLASH2_N_GPU_LAYERS`, and `LLAMA_TEST_LILICORR_N_GPU_LAYERS`
+override the global offload setting for that target/draft pair. For example,
+set the DFlash2 override to `0` when its target exceeds available VRAM.
 
 ## Coverage
 

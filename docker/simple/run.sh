@@ -1,4 +1,3 @@
-#!/bin/bash
-
-make build
-uvicorn --factory llama_cpp.server.app:create_app --host $HOST --port $PORT
+#!/bin/sh
+set -eu
+exec python3 -m llama_cpp.server -C "${CONFIG_FILE:-/app/config.json}"

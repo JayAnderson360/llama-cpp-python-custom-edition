@@ -77,8 +77,13 @@ def test_native_context_parameter_layouts():
         source = re.sub(r"//[^\n]*", "", source)
         body = re.search(r"enum " + name + r"\s*\{([^}]+)\}", source)[1]
         expected = [entry.strip() for entry in body.split(",") if entry.strip()]
-        assert list(getattr(mtmd_cpp, name).__members__) == expected
-        assert [int(value) for value in getattr(mtmd_cpp, name)] == list(range(len(expected)))
+        declared = list(getattr(mtmd_cpp, name).__members__)
+        assert declared[:len(expected)] == expected
+        assert set(declared[len(expected):]) <= {
+            "MTMD_GEN_AUDIO_TYPE_KOKORO", "MTMD_GEN_AUDIO_TYPE_TINY_VOCA",
+            "MTMD_GEN_AUDIO_TYPE_VOXCPM2",
+        }
+        assert [int(getattr(mtmd_cpp, name)[entry]) for entry in expected] == list(range(len(expected)))
     for header, name in cases:
         source = (Path(__file__).resolve().parents[1] / "vendor/llama.cpp" / header).read_text(encoding="utf-8")
         source = re.sub(r"/\*.*?\*/|//[^\n]*", "", source, flags=re.S)
@@ -183,6 +188,11 @@ def test_ggml_graph_and_fp8_layout(ggml_context):
     assert ctypes.addressof(graph.nodes.contents) >= ctypes.addressof(graph) + ctypes.sizeof(graph)
 
     tensor = new_tensor(ctx, g.GGMLType.GGML_TYPE_F32, 1, 1, 1, 1)
+    if getattr(g.ggml_sleep, "__ctypes_optional__", False):
+        with pytest.raises(RuntimeError, match="ggml_sleep"):
+            g.ggml_sleep(ctx, tensor, 17)
+        assert g.GGML_OP.GGML_OP_COUNT == 99
+        return
     sleep = g.ggml_sleep(ctx, tensor, 17).contents
     assert (sleep.op, sleep.op_params[0]) == (g.GGML_OP.GGML_OP_SLEEP, 17)
     assert g.GGML_OP.GGML_OP_COUNT == 100

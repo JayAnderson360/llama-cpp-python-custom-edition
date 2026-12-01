@@ -36,26 +36,26 @@ cat << EOF > "$output_dir/index.html"
 <html>
   <head></head>
   <body>
-    <a href="llama-cpp-python/">llama-cpp-python</a>
+    <a href="llama-cpp-python-custom-edition/">llama-cpp-python-custom-edition</a>
     <br>
   </body>
 </html>
 
 EOF
 
-# Create llama-cpp-python directory
-mkdir -p "$output_dir/llama-cpp-python"
+# Create llama-cpp-python-custom-edition directory
+mkdir -p "$output_dir/llama-cpp-python-custom-edition"
 
-# Create an index html file in llama-cpp-python directory
-cat << EOF > "$output_dir/llama-cpp-python/index.html"
+# Create an index html file in llama-cpp-python-custom-edition directory
+cat << EOF > "$output_dir/llama-cpp-python-custom-edition/index.html"
 <!DOCTYPE html>
 <html>
   <body>
-    <h1>Links for llama-cpp-python</h1>
+    <h1>Links for llama-cpp-python-custom-edition</h1>
 EOF
 
 # Filter releases by pattern
-releases=$(grep -E "$pattern" "$current_dir/all_releases.txt")
+releases=$(grep -E "$pattern" "$current_dir/all_releases.txt" || true)
 
 # Prepare curl headers
 headers=('--header' 'Accept: application/vnd.github.v3+json')
@@ -68,7 +68,7 @@ headers+=('--header' 'content-type: application/json')
 for release in $releases; do
     log_info "Processing release: $release"
     response=$(curl -s "${headers[@]}" \
-                    "https://api.github.com/repos/abetlen/llama-cpp-python/releases/tags/$release")
+                    "https://api.github.com/repos/JayAnderson360/llama-cpp-python-custom-edition/releases/tags/$release")
     
     if [ -z "$response" ]; then
         log_error "Empty response from GitHub API for release $release"
@@ -83,22 +83,22 @@ for release in $releases; do
 
     # Get release version from release ie v0.1.0-cu121 -> v0.1.0
     release_version=$(echo "$release" | grep -oE "^[v]?[0-9]+\.[0-9]+\.[0-9]+")
-    echo "    <h2>$release_version</h2>" >> "$output_dir/llama-cpp-python/index.html"
+    echo "    <h2>$release_version</h2>" >> "$output_dir/llama-cpp-python-custom-edition/index.html"
     
-    wheel_urls=$(echo "$response" | jq -r '.assets[] | select(.name | endswith(".whl")) | .browser_download_url')
+    wheel_urls=$(echo "$response" | jq -r '.assets[] | select(.name | startswith("llama_cpp_python_custom_edition-") and endswith(".whl")) | .browser_download_url')
     if [ -z "$wheel_urls" ]; then
         log_error "No wheel files found for release $release"
         continue
     fi
 
     echo "$wheel_urls" | while read -r asset; do
-        echo "    <a href=\"$asset\">$asset</a>" >> "$output_dir/llama-cpp-python/index.html"
-        echo "    <br>" >> "$output_dir/llama-cpp-python/index.html"
+        echo "    <a href=\"$asset\">$asset</a>" >> "$output_dir/llama-cpp-python-custom-edition/index.html"
+        echo "    <br>" >> "$output_dir/llama-cpp-python-custom-edition/index.html"
     done
 done
 
-echo "  </body>" >> "$output_dir/llama-cpp-python/index.html"
-echo "</html>" >> "$output_dir/llama-cpp-python/index.html"
-echo "" >> "$output_dir/llama-cpp-python/index.html"
+echo "  </body>" >> "$output_dir/llama-cpp-python-custom-edition/index.html"
+echo "</html>" >> "$output_dir/llama-cpp-python-custom-edition/index.html"
+echo "" >> "$output_dir/llama-cpp-python-custom-edition/index.html"
 
 log_info "Index generation complete. Output directory: $output_dir"

@@ -1,243 +1,110 @@
-# OpenAI Compatible Server
+# Advanced server
 
-`llama-cpp-python` offers an OpenAI API compatible web server.
+The package's only serving entry point is the Advanced server. It preserves the
+OpenAI-compatible Chat Completions and legacy Completions routes and adds
+Responses over HTTP and WebSockets, scheduling, batching, multimodal inputs,
+embeddings, caching, metrics, authentication, and runtime controls.
 
-This web server can be used to serve local models and easily connect them to existing clients.
-
-## Setup
-
-### Installation
-
-The server can be installed by running the following command:
+Start it with a YAML or JSON configuration file:
 
 ```bash
-pip install llama-cpp-python[server]
+python -m llama_cpp.server -C path/to/config.yaml
 ```
 
-### Running the server
+The configuration models and implementation live in
+[`llama_cpp/server/server.py`](../llama_cpp/server/server.py); the
+`llama_cpp.server` module delegates to it.
 
-The server can then be started by running the following command:
+## Compatibility routes
+
+The Advanced server keeps its native Responses HTTP and WebSocket APIs. The
+OpenAI-compatible surface also includes the legacy completion, chat,
+embedding, and model routes. The additive compatibility routes are
+
+* `/v1/engines/copilot-codex/completions`
+* `/extras/tokenize`
+* `/extras/tokenize/count`
+* `/extras/detokenize`
+
+Structured output is opt-in. Requests without a response format continue to
+use ordinary unstructured generation. When a response format is requested,
+the shared validator applies to compatibility-shaped routes and to the native
+Responses HTTP and WebSocket transports.
+
+## Configuration
+
+The server settings can configure CORS explicitly. The default preserves the
+existing permissive behavior, while deployments can provide a restricted
+origin list.
+
+```yaml
+server:
+  host: 127.0.0.1
+  port: 8000
+  cors_allow_origins:
+    - https://example.com
+  cors_allow_credentials: true
+  cors_allow_methods: [GET, POST, OPTIONS]
+  cors_allow_headers: [Authorization, Content-Type]
+model:
+  path: /models/model.gguf
+```
+
+Multi-model serving uses an ordered `models` list in place of `model`. Each
+entry requires a unique `alias` and accepts the Advanced model options.
+The first entry is the default. An omitted or unknown request model selects
+that default, matching the earlier model routing behavior.
+
+```yaml
+server:
+  host: 127.0.0.1
+models:
+  - alias: chat
+    path: /models/chat.gguf
+  - alias: embeddings
+    path: /models/embedding.gguf
+    embedding: true
+```
+
+The server loads one model at a time. A queued request for another alias waits
+for active generations and streams to finish, then switches the resident
+model. Requests waiting for a switch retain their place in the queue.
+Listing `/v1/models` returns configured aliases without loading additional
+models. WebSocket continuations inherit their previous response's model.
+An explicit conflicting model produces a request error.
+
+The Copilot completion URL selects the `copilot-codex` alias when configured.
+Tokenization routes use the selected model vocabulary. Persistent sequence
+caches use separate directories for each model identity.
+
+The selected engine baseline now has targeted backports for `ggml_sleep`,
+`mtmd_gen_audio_g2p`, and `mtmd_gen_state_get_ref_codes`. Sleep supports CPU and
+CUDA, and pronunciation uses the Tiny Voca model's dictionary and letter-to-sound
+data. The audio input structure follows the selected native layout, including
+the `speed` field. See [native engine backports](native-engine.md) for source
+provenance, backend limits, and validation details.
+
+JSON configuration examples are available in
+[`examples/server-configs`](../examples/server-configs).
+
+## Containers
+
+Build each image from the repository root after initializing its submodule.
+Supply a configuration file and mount your model directory. Configure
+`server.host` as `0.0.0.0` for container network access.
 
 ```bash
-python3 -m llama_cpp.server --model <model_path>
+docker build -f docker/simple/Dockerfile -t custom-edition .
+docker run --rm -p 8000:8000 \
+  -v /path/to/config.json:/app/config.json:ro \
+  -v /path/to/models:/models:ro custom-edition
 ```
 
-### Server options
+`CONFIG_FILE` selects the configuration path inside the container and defaults
+to `/app/config.json`. The CUDA image accepts `CUDA_DOCKER_ARCH` at build time.
 
-For a full list of options, run:
+## Reference sources
 
-```bash
-python3 -m llama_cpp.server --help
-```
-
-NOTE: All server options are also available as environment variables. For example, `--model` can be set by setting the `MODEL` environment variable.
-
-Check out the server config reference below settings for more information on the available options.
-CLI arguments and environment variables are available for all of the fields defined in [`ServerSettings`](#llama_cpp.server.settings.ServerSettings) and [`ModelSettings`](#llama_cpp.server.settings.ModelSettings) 
-
-Additionally the server supports configuration check out the [configuration section](#configuration-and-multi-model-support) for more information and examples.
-
-#### Model loading mode
-
-Use `load_mode` to select how the server loads model data. The corresponding
-CLI option is `--load_mode`, the environment variable is `LOAD_MODE`, and a
-multi-model JSON configuration can set `"load_mode"` for each model.
-`use_mmap`, `use_direct_io`, and `use_mlock` are no longer server settings.
-
-| Value | Mode | Description |
-|---:|---|---|
-| `-1` | `LLAMA_LOAD_MODE_AUTO` | Default. Let llama.cpp choose from device capabilities: mmap where supported, ordinary loading otherwise. |
-| `0` | `LLAMA_LOAD_MODE_NONE` | Use no special model-loading mode. |
-| `1` | `LLAMA_LOAD_MODE_MMAP` | Memory-map the model. |
-| `2` | `LLAMA_LOAD_MODE_MLOCK` | Keep the loaded model in RAM rather than allowing it to be swapped or compressed. |
-| `3` | `LLAMA_LOAD_MODE_MMAP_MLOCK` | Memory-map the model and keep its mapped pages in RAM. |
-| `4` | `LLAMA_LOAD_MODE_DIRECT_IO` | Use direct I/O when it is available. |
-
-For example, start the server with memory mapping plus memory locking:
-
-```bash
-python3 -m llama_cpp.server --model <model_path> --load_mode 3
-```
-
-## Guides
-
-### Code Completion
-
-`llama-cpp-python` supports code completion via GitHub Copilot.
-
-*NOTE*: Without GPU acceleration this is unlikely to be fast enough to be usable.
-
-You'll first need to download one of the available code completion models in GGUF format:
-
-- [replit-code-v1_5-GGUF](https://huggingface.co/abetlen/replit-code-v1_5-3b-GGUF)
-
-Then you'll need to run the OpenAI compatible web server with a increased context size substantially for GitHub Copilot requests:
-
-```bash
-python3 -m llama_cpp.server --model <model_path> --n_ctx 16192
-```
-
-Then just update your settings in `.vscode/settings.json` to point to your code completion server:
-
-```json
-{
-    "github.copilot.advanced": {
-        "debug.testOverrideProxyUrl": "http://<host>:<port>",
-        "debug.overrideProxyUrl": "http://<host>:<port>"
-    }
-}
-```
-
-### Function Calling
-
-`llama-cpp-python` supports structured function calling based on a JSON schema.
-Function calling is completely compatible with the OpenAI function calling API and can be used by connecting with the official OpenAI Python client.
-
-You'll first need to download one of the available function calling models in GGUF format:
-
-- [functionary](https://huggingface.co/meetkai)
-
-Then when you run the server you'll need to also specify either `functionary-v1` or `functionary-v2` chat_format.
-
-Note that since functionary requires a HF Tokenizer due to discrepancies between llama.cpp and HuggingFace's tokenizers as mentioned [here](https://github.com/abetlen/llama-cpp-python/blob/main?tab=readme-ov-file#function-calling), you will need to pass in the path to the tokenizer too. The tokenizer files are already included in the respective HF repositories hosting the gguf files.
-
-```bash
-python3 -m llama_cpp.server --model <model_path_to_functionary_v2_model> --chat_format functionary-v2 --hf_pretrained_model_name_or_path <model_path_to_functionary_v2_tokenizer>
-```
-
-Check out this [example notebook](https://github.com/abetlen/llama-cpp-python/blob/main/examples/notebooks/Functions.ipynb) for a walkthrough of some interesting use cases for function calling.
-
-### Multimodal Models
-
-The server supports image input through model-specific chat handlers.
-Use a matching GGUF model, projector, and `chat_format`.
-
-You'll first need to download one of the available multi-modal models in GGUF format:
-
-- [llava-v1.5-7b](https://huggingface.co/mys/ggml_llava-v1.5-7b)
-- [llava-v1.5-13b](https://huggingface.co/mys/ggml_llava-v1.5-13b)
-- [bakllava-1-7b](https://huggingface.co/mys/ggml_bakllava-1)
-- [llava-v1.6-34b](https://huggingface.co/cjpais/llava-v1.6-34B-gguf)
-- [moondream2](https://huggingface.co/vikhyatk/moondream2)
-
-Pass the projector path as `--clip_model_path`. For LLaVA 1.5 and BakLLaVA,
-use `--chat_format llava-1-5`; LLaVA 1.6 uses `llava-1-6`, and Moondream2 uses
-`moondream`. For example, with a LLaVA 1.5 model:
-
-```bash
-python3 -m llama_cpp.server --model <model_path> --clip_model_path <clip_model_path> --chat_format llava-1-5
-```
-
-Then you can just use the OpenAI API as normal
-
-```python3
-from openai import OpenAI
-
-client = OpenAI(base_url="http://<host>:<port>/v1", api_key="sk-xxx")
-response = client.chat.completions.create(
-    model="gpt-4-vision-preview",
-    messages=[
-        {
-            "role": "user",
-            "content": [
-                {
-                    "type": "image_url",
-                    "image_url": {
-                        "url": "<image_url>"
-                    },
-                },
-                {"type": "text", "text": "What does the image say"},
-            ],
-        }
-    ],
-)
-print(response)
-```
-
-## Configuration and Multi-Model Support
-
-The server supports configuration via a JSON config file that can be passed using the `--config_file` parameter or the `CONFIG_FILE` environment variable.
-
-```bash
-python3 -m llama_cpp.server --config_file <config_file>
-```
-
-Config files support all of the server and model options supported by the cli and environment variables however instead of only a single model the config file can specify multiple models.
-
-The server supports routing requests to multiple models based on the `model` parameter in the request which matches against the `model_alias` in the config file.
-
-At the moment only a single model is loaded into memory at, the server will automatically load and unload models as needed.
-
-```json
-{
-    "host": "0.0.0.0",
-    "port": 8080,
-    "models": [
-        {
-            "model": "models/OpenHermes-2.5-Mistral-7B-GGUF/openhermes-2.5-mistral-7b.Q4_K_M.gguf",
-            "model_alias": "gpt-3.5-turbo",
-            "chat_format": "chatml",
-            "n_gpu_layers": -1,
-            "offload_kqv": true,
-            "n_threads": 12,
-            "n_batch": 512,
-            "n_ctx": 2048
-        },
-        {
-            "model": "models/OpenHermes-2.5-Mistral-7B-GGUF/openhermes-2.5-mistral-7b.Q4_K_M.gguf",
-            "model_alias": "gpt-4",
-            "chat_format": "chatml",
-            "n_gpu_layers": -1,
-            "offload_kqv": true,
-            "n_threads": 12,
-            "n_batch": 512,
-            "n_ctx": 2048
-        },
-        {
-            "model": "models/ggml_llava-v1.5-7b/ggml-model-q4_k.gguf",
-            "model_alias": "gpt-4-vision-preview",
-            "chat_format": "llava-1-5",
-            "clip_model_path": "models/ggml_llava-v1.5-7b/mmproj-model-f16.gguf",
-            "n_gpu_layers": -1,
-            "offload_kqv": true,
-            "n_threads": 12,
-            "n_batch": 512,
-            "n_ctx": 2048
-        },
-        {
-            "model": "models/mistral-7b-v0.1-GGUF/ggml-model-Q4_K.gguf",
-            "model_alias": "text-davinci-003",
-            "n_gpu_layers": -1,
-            "offload_kqv": true,
-            "n_threads": 12,
-            "n_batch": 512,
-            "n_ctx": 2048
-        },
-        {
-            "model": "models/replit-code-v1_5-3b-GGUF/replit-code-v1_5-3b.Q4_0.gguf",
-            "model_alias": "copilot-codex",
-            "n_gpu_layers": -1,
-            "offload_kqv": true,
-            "n_threads": 12,
-            "n_batch": 1024,
-            "n_ctx": 9216
-        }
-    ]
-}
-```
-
-The config file format is defined by the [`ConfigFileSettings`](#llama_cpp.server.settings.ConfigFileSettings) class.
-
-## Server Options Reference
-
-::: llama_cpp.server.settings.ConfigFileSettings
-    options:
-        show_if_no_docstring: true
-
-::: llama_cpp.server.settings.ServerSettings
-    options:
-        show_if_no_docstring: true
-
-::: llama_cpp.server.settings.ModelSettings
-    options:
-        show_if_no_docstring: true
+For historical behavior and compatibility research, see the
+[reference-source list](reference-sources.md), including JamePeng's project and
+wiki and the Original CPP repository and documentation.

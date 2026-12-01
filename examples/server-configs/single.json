@@ -1,0 +1,13 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8000,
+    "cors_allow_origins": [
+      "http://localhost:3000"
+    ]
+  },
+  "model": {
+    "path": "/models/chat.gguf",
+    "alias": "chat"
+  }
+}
