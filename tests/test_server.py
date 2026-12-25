@@ -34,7 +34,11 @@ def test_model_queue_drains_streams_and_prevents_switch_starvation():
             return "# TYPE requests counter\nrequests 1\n"
 
     async def exercise():
-        manager = server.ModelServiceManager(configuration(), Service)
+        # Construct without an event loop, then exercise contention on the
+        # serving loop. This must also work when this test runs in isolation.
+        manager = await asyncio.to_thread(
+            server.ModelServiceManager, configuration(), Service
+        )
         entered = asyncio.Event()
         release = asyncio.Event()
 

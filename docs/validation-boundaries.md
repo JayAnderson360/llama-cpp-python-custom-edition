@@ -1,5 +1,23 @@
 # Validation boundaries
 
+## Current workspaces
+
+| Host | Approved location | Use |
+| --- | --- | --- |
+| Tower | `C:\Users\J.A.X\Documents\GitHub\llama-cpp-python-custom-edition` | Source, tests, documentation, configuration and Git operations |
+| ITX (50.2) | `C:\Users\AJ\Desktop\WorkSpace_1` | Windows validation, including NVIDIA CUDA |
+| Steam Machine | `/home/deck/Desktop/Test_1` | SteamOS validation, including AMD Vulkan |
+
+Keep validation inputs, dependencies, models, builds, caches, temporary files
+and results inside the selected validation root. Verify the resolved root
+before writing. Keep the original source snapshot read-only and build from a
+separate copy. On SteamOS, run builds and tests with the host filesystem
+mounted read-only except for the validation root, and expose the GPU through
+`/dev/dri`. Use workspace-local tools without modifying SteamOS or its drivers.
+
+The standalone `llama.cpp` checkout remains excluded. The previous local
+Docker exception ended with the original verification work.
+
 ## Cleanup acceptance, 2026-12-01
 
 The user accepted the local Docker cleanup as "cleaned as it can get."
@@ -11,19 +29,7 @@ Exact restoration is not claimed. Docker was subsequently running again;
 the historical stopped-state reports below do not describe its current state.
 Do not delete the disk, erase logs, compact it, or shut down the user's runtime
 under the superseded cleanup request. No further local Docker work is required.
-Remaining validation resumes on PC 50.2 inside WorkSpace_1.
-
-Custom Edition source work belongs in
-`C:\Users\J.A.X\Documents\GitHub\llama-cpp-python-custom-edition`.
-Validation artifacts belong in `C:\Users\AJ\Desktop\WorkSpace_1`.
-The standalone `C:\Users\J.A.X\Documents\GitHub\llama.cpp` checkout is
-read-only for this project.
-
-The validation workspace may contain model files, source snapshots used as
-build input, wheel files, Python environments, package caches, conversion
-outputs, test logs, reports, and the decision CSV. Each process that supports
-an explicit cache or temporary-directory setting should point it below the
-validation workspace.
+The original decision CSV and its validation evidence remain on ITX.
 
 ## Docker boundary
 

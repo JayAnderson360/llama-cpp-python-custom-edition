@@ -30,6 +30,7 @@ from pathlib import Path
 from contextlib import asynccontextmanager
 from datetime import datetime
 from dataclasses import dataclass, field
+from functools import cached_property
 from collections import OrderedDict, deque
 from openai.types.completion import Completion as OpenAICompletion
 from openai.types.completion_choice import (
@@ -15926,11 +15927,16 @@ class ModelServiceManager:
         self.service: Optional[CompletionService] = None
         self.model_id: Optional[str] = None
         self.active = 0
-        self.condition = asyncio.Condition()
         self.waiters: Deque[object] = deque()
         self.snapshots: Dict[str, str] = {}
         self.closed = False
         self.switching = False
+
+    @cached_property
+    def condition(self) -> asyncio.Condition:
+        # Python 3.9 binds the condition at construction. The ASGI loop may
+        # start on another thread after create_app() returns.
+        return asyncio.Condition()
 
     def resolve(self, model_id: Optional[str]) -> str:
         if model_id in self.options:

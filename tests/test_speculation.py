@@ -1787,27 +1787,89 @@ def test_real_dflash_block_limits_verification_and_interrupted_retry(dflash_mode
         llm.reset()
 
 
-def test_real_lilicorr_draft_matches_native_state_batch(dflash_model, monkeypatch):
+def _native_dflash_scores(engine, rows):
+    """Read the scores used for drafting, preserving native top-k token IDs."""
+    ctx = engine.draft_context.ctx
+    outputs = []
+    for i in range(rows):
+        count = llama_cpp_lib.llama_get_sampled_logits_count_ith(ctx, i)
+        if count:
+            ids = llama_cpp_lib.llama_get_sampled_candidates_ith(ctx, i)
+            assert ids and llama_cpp_lib.llama_get_sampled_candidates_count_ith(ctx, i) == count
+            tokens = np.ctypeslib.as_array(ids, shape=(count,)).copy()
+            scores = llama_cpp_lib.llama_get_sampled_logits_ith(ctx, i)
+        else:
+            tokens = None
+            count = engine.n_vocab
+            scores = llama_cpp_lib.llama_get_logits_ith(ctx, i)
+        assert scores
+        values = np.ctypeslib.as_array(scores, shape=(count,)).copy()
+        assert np.isfinite(values).any() and not np.isnan(values).any()
+        if tokens is not None:
+            # ggml_top_k guarantees membership, not order. Keep every logit
+            # attached to its token, including when CUDA returns a permutation.
+            assert np.all((0 <= tokens) & (tokens < engine.n_vocab))
+            assert np.unique(tokens).size == count
+            order = tokens.argsort()
+            tokens, values = tokens[order], values[order]
+        outputs.append((tokens, values))
+    return outputs
+
+
+def _dflash2_by_token(lattice, k, n_vocab):
+    """Index each transition by its predecessor and successor token IDs."""
+    result = lattice.copy()
+    previous = np.arange(k)  # The first set of rows shares the same anchor.
+    for index, row in enumerate(lattice[1:], start=1):
+        tokens = row[:k]
+        assert np.all((0 <= tokens) & (tokens < n_vocab) & (tokens == np.floor(tokens)))
+        assert np.unique(tokens).size == k
+        current = tokens.argsort()
+        result[index, :k] = tokens[current]
+        scores = row[k:k + k * k].reshape(k, k)
+        result[index, k:k + k * k] = scores[np.ix_(previous, current)].ravel()
+        previous = current
+    return result
+
+
+def test_dflash2_parity_tracks_both_ends_of_each_transition():
+    # Reverse the first candidate list. Its scores move by column, and the
+    # following position's scores move by row. Padding must stay intact.
+    expected = np.array([[0] * 7, [1, 2, 3, 4, 3, 4, 0], [5, 6, 7, 8, 9, 10, 0]], dtype=np.float32)
+    permuted = np.array([[0] * 7, [2, 1, 4, 3, 4, 3, 0], [5, 6, 9, 10, 7, 8, 0]], dtype=np.float32)
+    np.testing.assert_array_equal(_dflash2_by_token(permuted, 2, 7), expected)
+    permuted[2, 2] += 1
+    assert _dflash2_by_token(permuted, 2, 7)[2, 4] == expected[2, 4] + 1
+
+
+def test_real_dflash_family_draft_matches_native_batch(dflash_model, monkeypatch):
+    """Compare each sidecar's draft with an independent native submission."""
     llm = dflash_model
     engine = llm.speculative
-    if not engine.is_lilicorr:
-        pytest.skip("LiliCorr state-batch parity requires a LiliCorr sidecar")
     llm.reset()
     try:
         tokens = llm.tokenize(b"Count from 1 to 20: 1,")
         llm.eval(tokens[:-1], copy_logits=False)
         engine.begin(tokens[:-1])
         pos0 = llm._ctx.memory_seq_pos_max(0) + 1
-        anchor = engine._lilicorr_features[pos0 - 1].copy()
+        # LiliCorr uses a full block of state-conditioned tokens. The two
+        # DFlash models use the anchor token plus three masked positions.
+        rows = engine.block_size if engine.is_lilicorr else 4
+        anchor = engine._lilicorr_features[pos0 - 1].copy() if engine.is_lilicorr else None
+        lattice = engine.is_lilicorr or engine.is_dflash2
         captured = []
         decode = engine.draft_context.decode
 
         def capture(batch, **kwargs):
             status = decode(batch, **kwargs)
             if status == 0 and batch is engine.noise_batch:
-                captured.append(engine._copy_rows(
-                    engine.draft_context.get_embeddings_nextn(), engine.block_size, engine.n_embd_dec
-                ))
+                assert batch.n_tokens() == rows
+                if lattice:
+                    captured.append(engine._copy_rows(
+                        engine.draft_context.get_embeddings_nextn(), rows, engine.n_embd_dec
+                    ))
+                else:
+                    captured.append(_native_dflash_scores(engine, rows))
             return status
 
         monkeypatch.setattr(engine.draft_context, "decode", capture)
@@ -1817,28 +1879,51 @@ def test_real_lilicorr_draft_matches_native_state_batch(dflash_model, monkeypatc
         native = llama_cpp_lib.llama_batch_ext_init(engine.draft_context.ctx)
         assert native
         try:
-            state = llama_cpp_lib.llama_embd(
-                anchor.ctypes.data_as(ctypes.POINTER(ctypes.c_float)), 1, len(anchor)
-            )
-            for offset in range(engine.block_size):
+            if anchor is not None:
+                state = llama_cpp_lib.llama_embd(
+                    anchor.ctypes.data_as(ctypes.POINTER(ctypes.c_float)), 1, len(anchor)
+                )
+            for offset in range(rows):
                 token = tokens[-1] if offset == 0 else engine.mask_token_id
                 index = llama_cpp_lib.llama_batch_ext_add_token(native, 0, token)
                 assert index == offset
                 position = (llama_cpp_lib.llama_pos * 1)(pos0 + offset)
                 assert llama_cpp_lib.llama_batch_ext_set_pos(native, index, position)
-                assert llama_cpp_lib.llama_batch_ext_set_embd_state(native, index, state)
+                if anchor is not None:
+                    assert llama_cpp_lib.llama_batch_ext_set_embd_state(native, index, state)
+                else:
+                    # DFlash requests logits. DFlash2 emits a NextN lattice.
+                    assert llama_cpp_lib.llama_batch_ext_set_output_logits(
+                        native, index, not engine.is_dflash2
+                    )
             assert llama_cpp_lib.llama_process(
                 engine.draft_context.ctx, llama_cpp_lib.llama_process_type.LLAMA_PROCESS_TYPE_DECODE, native
             ) == 0
-            raw_lattice = engine._copy_rows(
-                engine.draft_context.get_embeddings_nextn(), engine.block_size, engine.n_embd_dec
-            )
-            np.testing.assert_allclose(captured[0], raw_lattice, rtol=1e-6, atol=1e-6)
+            if lattice:
+                raw = llama_cpp_lib.llama_get_embeddings_nextn(engine.draft_context.ctx)
+                assert raw
+                reference = np.ctypeslib.as_array(raw, shape=(rows, engine.n_embd_dec))
+                assert np.isfinite(reference).all()
+                actual = captured[0]
+                if engine.is_dflash2:
+                    k = engine.selector_top_k
+                    first = reference[1]
+                    assert draft[0] == first[np.argmax(first[k:2 * k])]
+                    actual = _dflash2_by_token(actual, k, engine.n_vocab)
+                    reference = _dflash2_by_token(reference, k, engine.n_vocab)
+                    np.testing.assert_array_equal(actual[:, :k], reference[:, :k])
+                np.testing.assert_allclose(actual, reference, rtol=1e-6, atol=1e-6)
+            else:
+                reference = _native_dflash_scores(engine, rows)
+                for (ids, scores), (native_ids, native_scores) in zip(captured[0], reference):
+                    np.testing.assert_array_equal(ids, native_ids)
+                    np.testing.assert_allclose(scores, native_scores, rtol=1e-6, atol=1e-6)
         finally:
             llama_cpp_lib.llama_batch_ext_free(native)
             engine.restore(checkpoint)
         assert engine.draft_context.memory_seq_pos_max(0) == pos0 - 1
-        np.testing.assert_array_equal(engine._lilicorr_features[pos0 - 1], anchor)
+        if anchor is not None:
+            np.testing.assert_array_equal(engine._lilicorr_features[pos0 - 1], anchor)
     finally:
         llm.reset()
 
